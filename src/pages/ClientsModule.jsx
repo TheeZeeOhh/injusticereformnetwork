@@ -1,3 +1,5 @@
+import { contactModes, contactInstructions, allowsText } from '../utils/handoff';
+import './handoff/handoff.css';
 import React, { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { loadSecureRecord, saveSecureRecord } from '../utils/storageEngine';
@@ -302,6 +304,10 @@ export default function ClientsModule() {
   };
 
   const handleSendReminder = async () => {
+    if (!allowsText(clientData.contactMode)) {
+      setSmsStatus({ ok: false, msg: 'The client’s contact instructions exclude texting.' });
+      return;
+    }
     if (!clientData.smsConsent) {
       setSmsStatus({ ok: false, msg: t('clients.smsNoConsent') });
       return;
@@ -328,6 +334,10 @@ export default function ClientsModule() {
     setSmsStatus(null);
     try {
       const { invoke } = await import('@tauri-apps/api/core');
+      const saved = await loadClientRecord(vaultAKey, activeClientId, 'A');
+      if (!saved?.smsConsent || !allowsText(saved.contactMode) || saved.phone?.trim() !== to) {
+        throw new Error('Confirm the saved contact number, contact preference, and SMS consent before sending.');
+      }
       const sid = await invoke('send_sms_reminder', { to, body: smsBody });
       setSmsStatus({ ok: true, msg: `Reminder sent (${sid}).` });
     } catch (err) {
@@ -540,6 +550,16 @@ export default function ClientsModule() {
               />
             </div>
 
+            <fieldset className="contact-prefs glass-panel"><legend>Safe contact</legend>
+              <label>Contact method<select aria-label="Contact method" value={clientData.contactMode || ''} onChange={e => setClientData({ ...clientData, contactMode: e.target.value })}>
+                <option value="" disabled>Choose with client</option>{contactModes.map(mode => <option key={mode}>{mode}</option>)}
+              </select></label>
+              <label>Chosen contact name<input value={clientData.contactName || ''} onChange={e => setClientData({ ...clientData, contactName: e.target.value })} /></label>
+              <label><input type="checkbox" checked={!!clientData.noVoicemail} onChange={e => setClientData({ ...clientData, noVoicemail: e.target.checked })} /> Do not leave voicemail</label>
+              <label>Other safe-contact instructions<input value={clientData.contactNote || ''} onChange={e => setClientData({ ...clientData, contactNote: e.target.value })} /></label>
+              <p>{contactInstructions(clientData)}</p>
+            </fieldset>
+
             {/* SMS Appointment Reminder */}
             <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <h3 style={{ margin: 0, color: 'var(--gold)', fontFamily: 'var(--font-serif)', fontSize: '1rem' }}>{t('clients.smsReminder')}</h3>
@@ -575,7 +595,7 @@ export default function ClientsModule() {
                 <button
                   className="btn-primary"
                   onClick={handleSendReminder}
-                  disabled={smsSending || !clientData.smsConsent}
+                  disabled={smsSending || !clientData.smsConsent || !allowsText(clientData.contactMode)}
                   style={{ background: clientData.smsConsent ? 'var(--ember)' : 'var(--charcoal)', color: 'white', fontWeight: 'bold', opacity: (smsSending || !clientData.smsConsent) ? 0.6 : 1 }}
                 >
                   {smsSending ? t('clients.sending') : t('clients.sendReminder')}

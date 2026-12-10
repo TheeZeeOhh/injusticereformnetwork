@@ -1,3 +1,4 @@
+import { consentRoles as SENSITIVE_ROLES } from './utils/consentRoles';
 import React, { useEffect } from 'react';
 import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import DischargeGenerator from './pages/DischargeGenerator';
@@ -125,7 +126,7 @@ const GlobalTicker = () => {
 // sensitive (Vault B / 42 CFR Part 2) modules into their own clearly-labelled
 // group so the security boundary is visible in the UI. Labels are i18n KEYS
 // (resolved via t() at render time), not literal strings.
-const SENSITIVE_ROLES = ['Clinician', 'Legal Counsel', 'Systems Admin'];
+
 
 const NAV_GROUPS = [
   {

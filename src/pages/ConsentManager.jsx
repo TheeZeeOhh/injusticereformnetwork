@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import React, { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { loadSecureRecord, saveSecureRecord } from '../utils/storageEngine';
@@ -87,6 +88,8 @@ export default function ConsentManager() {
         <h1 style={{ color: 'var(--gold)', margin: 0, fontFamily: 'var(--font-serif)' }}>{t('consent.title')}</h1>
         <p style={{ margin: 0, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', fontSize: '0.9rem' }}>{t('consent.subtitle')}</p>
       </div>
+
+      <p><Link to="/referrals">Review or withdraw a general referral approval</Link>. Each approval covers one partner and the fields the client reviewed.</p>
 
       {!vaultOpen && (
         <div style={{ background: 'rgba(225, 29, 72, 0.12)', borderLeft: '4px solid #e11d48', padding: '1rem', color: '#fda4af', fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>

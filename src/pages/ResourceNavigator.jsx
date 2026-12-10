@@ -1,3 +1,5 @@
+import Availability from './handoff/Availability';
+import './handoff/handoff.css';
 import React, { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { loadSecureRecord, saveSecureRecord } from '../utils/storageEngine';
@@ -192,7 +194,7 @@ export default function ResourceNavigator() {
         {visible.map((r) => {
           const isSaved = saved.includes(r.name);
           return (
-            <div key={r.name} style={{ border: '1px solid var(--border-color)', borderRadius: '6px', padding: '1rem', background: 'var(--charcoal-lighter)' }}>
+            <div key={r.cat + r.name} style={{ border: '1px solid var(--border-color)', borderRadius: '6px', padding: '1rem', background: 'var(--charcoal-lighter)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
                 <div style={{ color: 'var(--bone)', fontWeight: 'bold', fontSize: '0.9rem' }}>{r.name}</div>
                 <button onClick={() => toggleSave(r.name)} disabled={!vaultBOpen} title={vaultBOpen ? t('resourceNav.saveForClient') : t('resourceNav.unlockToSave')} style={{ background: 'transparent', border: 'none', cursor: vaultBOpen ? 'pointer' : 'not-allowed', fontSize: '1.1rem', opacity: vaultBOpen ? 1 : 0.4 }}>
@@ -208,6 +210,7 @@ export default function ResourceNavigator() {
               <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginBottom: '0.4rem' }}>{r.note}</div>
               <div style={{ color: 'var(--text-tertiary)', fontSize: '0.75rem' }}>{r.addr}</div>
               <div style={{ color: 'var(--gold)', fontSize: '0.8rem', fontFamily: 'var(--font-mono)', marginTop: '0.3rem' }}>{r.phone}</div>
+              {vaultAKey && <Availability vaultKey={vaultAKey} resource={r} />}
             </div>
           );
         })}

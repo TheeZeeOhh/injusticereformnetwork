@@ -30,6 +30,10 @@
     "minted": "Consentimiento creado y guardado en la B\u00f3veda B"
   },
   "clients": {
+    "sendReminder": "Enviar recordatorio",
+    "saveToVault": "Guardar en la b\u00f3veda",
+    "contactNumber": "N\u00famero de contacto",
+    "smsReminder": "Recordatorio de cita por SMS",
     "saveSuccess": "[ES] Client securely saved to local IndexedDB Vault.",
     "saveError": "[ES] Failed to save to vault: ",
     "tabProfile": "[ES] Profile",

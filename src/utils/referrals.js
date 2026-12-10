@@ -2,15 +2,16 @@
 // the encrypted lists and passes them in, so these are unit-testable.
 
 export const REFERRAL_STATUSES = ['Sent', 'Accepted', 'Completed', 'Declined'];
+export const HANDOFF_STATUSES = ['Approved', ...REFERRAL_STATUSES, 'Withdrawn'];
 export const AGENCY_STATUSES = ['Active', 'Inactive'];
 
 // Count referrals in each status bucket.
 export function summarizeReferrals(list) {
   const arr = Array.isArray(list) ? list : [];
   const out = {};
-  for (const s of REFERRAL_STATUSES) out[s] = 0;
+  for (const s of HANDOFF_STATUSES) out[s] = 0;
   for (const r of arr) {
-    if (r && REFERRAL_STATUSES.includes(r.status)) out[r.status] += 1;
+    if (r && HANDOFF_STATUSES.includes(r.status)) out[r.status] += 1;
   }
   return out;
 }

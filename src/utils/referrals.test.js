@@ -7,10 +7,10 @@ describe('summarizeReferrals', () => {
       { status: 'Sent' }, { status: 'Sent' }, { status: 'Completed' }, { status: 'bogus' },
     ];
     const s = summarizeReferrals(list);
-    expect(s).toEqual({ Sent: 2, Accepted: 0, Completed: 1, Declined: 0 });
+    expect(s).toEqual({ Approved: 0, Sent: 2, Accepted: 0, Completed: 1, Declined: 0, Withdrawn: 0 });
   });
   it('handles empty/non-array', () => {
-    expect(summarizeReferrals(null)).toEqual({ Sent: 0, Accepted: 0, Completed: 0, Declined: 0 });
+    expect(summarizeReferrals(null)).toEqual({ Approved: 0, Sent: 0, Accepted: 0, Completed: 0, Declined: 0, Withdrawn: 0 });
   });
 });
 
