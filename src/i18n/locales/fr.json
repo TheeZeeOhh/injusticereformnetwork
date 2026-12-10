@@ -30,6 +30,10 @@
     "minted": "Consentement créé et enregistré dans le Coffre B"
   },
   "clients": {
+    "sendReminder": "Envoyer le rappel",
+    "saveToVault": "Enregistrer dans le coffre",
+    "contactNumber": "Num\u00e9ro de contact",
+    "smsReminder": "Rappel de rendez-vous par SMS",
     "directory": "Répertoire des Clients",
     "directorySub": "Registre sécurisé hors ligne",
     "newClient": "Nouveau Client",

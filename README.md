@@ -1,177 +1,82 @@
-# Sanctuary
+# Sanctuary Enterprise
 
-> ## ⚠️ Pre-audit prototype — not for real client data
-> Sanctuary is a **working prototype whose security has NOT been independently
-> audited.** It has had an internal adversarial crypto review only. **Do not
-> enter real client PHI** until an independent security audit and full runtime QA
-> are complete. Treat this repository as a reference/evaluation artifact, not a
-> production system. See [`docs/pilot-readiness-checklist.html`](docs/pilot-readiness-checklist.html)
-> for the gates required before real use.
+Sanctuary is a local-first health and legal casework application built for community navigators in Baltimore. A navigator can manage an intake, prepare a referral with the client, track the partner’s response, and give the client a printable plan. General casework uses Vault A. Vault B has a separate passphrase for sensitive records and can remain locked during an ordinary referral.
 
-A local-first, encrypted health & legal records platform for the Injustice
-Reform Network (IRN). Built for Navigators working with highly vulnerable
-populations, where the core requirement is a **Technical Incapacity Defense**:
-the operator should be unable to produce readable client PHI under subpoena,
-because it is never stored in plaintext and the keys live only in RAM.
+**Public source edition.** This branch adds navigator handoffs to the public Sanctuary application. Use synthetic data to evaluate this checkout. Verification of another desktop installation applies to that installation’s exact build. This repository includes an internal security review and a pilot checklist. [Security review](SECURITY-AUDIT.md) · [Pilot checklist](docs/pilot-readiness-checklist.html)
 
-> **Status:** Working prototype. The architecture and core security features are
-> implemented and covered by an automated test suite (233 tests). An internal
-> adversarial crypto review has been done and its two CRITICAL findings fixed
-> (see [`SECURITY-AUDIT.md`](SECURITY-AUDIT.md)), but the app has **not** had an
-> **independent** security review or full runtime QA. Do not enter real client
-> PHI until it has.
+## Run locally
 
-## Quickstart
+Use Node.js 22.12 or newer and npm. Git, Bash, and Python 3 are also used by parts of the full test suite. Run these commands from a development machine.
 
-Try it in a browser in under a minute (uses fake/sample data only — see the
-pre-audit notice above):
-
-```bash
-git clone https://github.com/TheeZeeOhh/injusticereformnetwork.git
-cd injusticereformnetwork
-npm install
-npm run dev          # → http://localhost:5173
+```sh
+git clone --branch feature/navigator-handoffs --single-branch https://github.com/TheeZeeOhh/injusticereformnetwork.git sanctuary
+cd sanctuary
+npm ci
+npm run dev -- --host 127.0.0.1
 ```
 
-On first launch you'll create a passphrase (min 12 chars) that derives the vault
-key. Then, in the browser, open the **Clients** module and click
-**🧪 Seed sample clients** (dev-only button) to populate fake data, and explore.
+Open the local address printed by Vite. Complete the navigator setup and enroll a strong passphrase for this browser profile. The Clients screen offers a sample roster in development mode. You can also create a fictional client and save their chart. Keep using the same browser profile, hostname, and port to reopen that vault.
 
-```bash
-npm test             # run the 233-test suite
-npm run lint         # oxlint
-npm run build        # production web build
-```
+## Try a handoff
 
-For the **desktop app** (Tauri) and the operational backend, see
-[Getting started](#getting-started) below.
+1. In **Clients**, open the chart. Set the safe contact method, chosen contact name, voicemail restriction, and any other contact instructions. Save the chart. The reminder composer checks both the contact method and saved SMS permission.
+2. In **Inter-Agency Referral → Agency Network**, add a partner and its contact details. In **Referrals**, select a client and destination. Describe the purpose in words the client approves. Select the optional fields, assign a follow-up owner, and choose a date.
+3. Choose **Preview partner copy** and read it together. The partner sees the destination, purpose, and selected fields. Selecting the number includes the contact instructions shown in the preview. Choosing **Client will initiate** excludes the callback number. The client’s chart name, case ID, internal owner, and due date are excluded from the partner file.
+4. Record the client’s approval. **Save approved partner copy** creates a readable text file for delivery through the channel you and the client choose. Saving a copy and delivering it are separate actions. Enter the delivery method when sent, then record the person who acknowledged receipt. Record completion or decline when the outcome is known.
+5. Open **Due follow-ups** to find open items due today or earlier. Select a client to reopen their history. Older referrals keep their original status. A historical entry without a due date stays in the client’s history.
+6. Open **Take-home plan** and write the next steps in the client’s own words. Select the lines to include. **Start discreet copy** clears the selection so the client can choose again. **Save printable PDF** exports the preview under a neutral filename. The working draft lasts only while that client’s handoff screen is open.
 
-## Architecture
+### Consent and exports
 
-- **Frontend:** React + Vite, packaged as a desktop app via **Tauri v2** (Rust shell).
-- **Storage:** All client data is encrypted client-side and stored locally in
-  IndexedDB. There is **no cloud sync and no peer-to-peer network.**
-- **Operational backend (`server/`):** A slimmed Express + Prisma (SQLite)
-  service that holds **no PHI** — it runs only the "intelligence" daemons over
-  non-PHI operational telemetry (e.g. the Ember Fund), bound to `127.0.0.1`.
+Approval is specific to one partner and one field selection. **Withdraw approval** stops further exports from an approved handoff. A copy already saved or delivered remains in its recipient’s possession. Changes to selected contact details require a new review before export.
 
-### Security model
+A navigator with a consent-management role can optionally link an active external-sharing consent from Vault B. Open Vault B, select a matching client grant, and review its scope against the proposed disclosure. The app checks the grant again before approval, partner export, and recording delivery. A revoked or expired grant blocks those actions. Vault A holds an opaque per-referral reference. The partner file excludes the internal grant, clinical notes, and Vault B records.
 
-| Concern | Implementation |
+### Resource availability
+
+In **Resource Navigator**, find a provider and choose **Record availability check**. Record the date, confirmation source, intake status, walk-in policy, and required documents. A subsequent navigator can update the check or mark the listing as needing rechecking. The check is local to this vault. Its date describes the last observation and does not guarantee a current opening.
+
+## How the application fits together
+
+| Component | Responsibility |
 | --- | --- |
-| Encryption at rest | AES-256-GCM on every record, with the record's identity (vault + id) bound in as AAD so ciphertext cannot be relocated or swapped between records |
-| Key derivation | PBKDF2-SHA256, 600,000 iterations, per-install random salts (raising this to Argon2id is a tracked, deferred hardening item — see the audit) |
-| Key storage | Derived keys held in RAM only; never written to disk |
-| Salt storage | OS keychain (via Tauri `keyring`); `localStorage` fallback in browser dev. A corrupt salt store refuses to silently regenerate (would orphan records) |
-| Passphrase policy | zxcvbn-based strength gate (length ≥ 12, score ≥ 3) enforced at enrollment, with a live strength meter |
-| Passphrase check | Encrypted verifier blob (wrong passphrase fails AES-GCM auth); enrollment refuses to silently re-create a vault over existing records |
-| Backups | HMAC-signed over a deterministic canonical form, portable, verify-before-restore; ciphertext only. The signature proves tamper-evidence + passphrase-holding, **not** device origin (device-origin signing is a tracked, deferred item) |
-| Dual vaults | Vault A (general) and Vault B (42 CFR Part 2, HRT, sensitive) are keyed on **independent passphrases**; Vault B stays closed after login and opens only via an explicit unlock |
-| Panic close | "Close Vault B" drops the Vault B key reference from RAM; because the Vault B passphrase is never cached, re-opening requires re-entering it. Keys are non-extractable CryptoKeys (raw bytes never in the JS heap); deterministic zeroization needs the deferred Rust key-custody work |
-| Hardware switch | USB dead-man's switch (rusb) drops RAM keys on token removal. This is presence-detection only; true cryptographic hardware binding is designed but not yet built |
+| React and Vite | Navigator interface, casework forms, contact preferences, referral history, resource directory, and document previews |
+| IndexedDB and WebCrypto | Local encrypted records, passphrase-derived keys, separate vaults, and signed backup workflows |
+| Tauri and Rust | Desktop shell, operating-system integration, native file dialogs, and USB-related features |
+| Optional operational service | Express and Prisma service on loopback for operational telemetry. The referral workflow runs locally without it. |
 
-## Modules
+The broader app includes intake, scheduling, medication and HRT tracking, consent records, evidence handling, document generation, transportation, vouchers, and staffing. Audio intake can require a model download. External integrations such as telehealth and SMS have their own configuration and network requirements. The new referral workflow performs local reads and writes and exports files only on request.
 
-Client records (photo, pronouns, encrypted per-client intake), HRT continuity
-(Vault B), 42 CFR consent management (Vault B), medication management,
-scheduling, shift swaps, staffing pipeline, transportation, vouchers, attorney
-directory, **FOIA generator** (real PDF export), **Evidence Vault** (real
-SHA-256 chain-of-custody with verify/download), **Visual Canvas** (encrypted
-note board), **Audio Intake** (on-device Whisper transcription via WASM,
-zero-network after first-run model download; transcripts can be saved,
-encrypted, to a client's record), **Resource Navigator** with **Amina** (a
-resource assistant; runs on a local Ollama model or a deterministic guided
-fallback. A default-closed router may send only *generic, person-free*
-bureaucracy questions to a hosted model — never client data. Attaching a
-client's saved transcript as context forces Amina fully local, so PHI can never
-leave the device), and an in-app User Manual.
+## Build and verify
 
-Also: **Clinical Note Templates** (8 built-in templates — assessment, SOAP/DAP,
-discharge, crisis, psych eval, treatment plan, case management — with placeholder
-variables; fill for a client and save the completed note encrypted per client),
-**Automated Case Reporting** (compile a client's records into a case-summary PDF,
-gated behind an explicit "unencrypted PHI" confirm; HRT included only when Vault
-B is unlocked), **Stipend & Incentive Tracker** (per-client incentive history),
-**Inter-Agency Referral** (partner-agency network + per-client referral lifecycle),
-and a dashboard **Clinical Alerts** panel (missed / upcoming-24h appointments from
-Vault A; HRT refill-due only when Vault B is unlocked). Operational (non-PHI):
-**Credential Monitoring** (staff credential expiry tracking).
-
-Client-record shape is validated at the vault boundary by a small **Zod schema
-layer** (`src/schema/`) — a defined, evolvable record shape without changing the
-encryption path (fail-closed on write, fail-open on read so a schema change never
-orphans data).
-
-### Interface
-
-- **Languages:** English, Spanish, French (in-app switcher; homegrown, no
-  network). Framework plus the high-traffic screens (nav, login, settings,
-  profile) are translated; remaining modules are migrating incrementally.
-- **Themes:** dark (default) and light, persisted locally.
-
-## Getting started
-
-```bash
-# install deps
-npm install
-
-# frontend dev server (http://localhost:5173)
-npm run dev
-
-# operational backend (no PHI) — from ./server
-cd server && npm install && npx prisma db push && node index.js
-
-# build the desktop app (requires Rust toolchain + libusb-1.0, libsecret)
-npm run tauri build
-
-# run the automated test suite (crypto, storage, vault separation, backups)
+```sh
 npm test
+npm run lint
+npm run build
+npm run preview -- --host 127.0.0.1
 ```
 
-The first run of **Audio Intake** downloads the Whisper model (`whisper-tiny`,
-~75 MB) once from a public CDN, then runs entirely offline and cached. Swap to
-`whisper-base` in `src/workers/whisperWorker.js` for higher accuracy at a larger
-download.
+For the handoff unit tests alone, run `npm test -- src/utils/handoff.test.js src/utils/referralConsent.test.js`. For a browser walkthrough, run the Vite **development** server in one terminal. In a second terminal with Python Playwright, Chromium, and Poppler’s `pdftotext` available, run the following command. The check creates a disposable browser profile, seeds synthetic records, exercises the screens, and reads back both exported files.
 
-## Security status
+```sh
+SANCTUARY_TEST_URL=http://127.0.0.1:5173 python3 scripts/check-handoff.py
+```
 
-An internal, adversarial review of the cryptography is recorded in
-[`SECURITY-AUDIT.md`](SECURITY-AUDIT.md). Current state:
+For desktop development, install Rust and the Tauri v2 system prerequisites for your OS. On Linux the app also uses WebKitGTK, libusb, and a secret-service/keyring provider. Run `npm run tauri dev` for a desktop session or `npm run tauri build` to produce the platform bundle in `src-tauri/target/release/bundle/`. A web build exercises a different runtime from a packaged desktop build. Record the Git commit and installer digest when qualifying a package for use.
 
-- **Fixed & tested:** both CRITICAL findings (real dual-vault separation; record
-  identity binding), plus enrollment safety, passphrase-strength policy, Vault B
-  verification, and three low-severity correctness/data-loss issues.
-- **Deferred (with written designs):** stronger memory-hard KDF (Argon2id),
-  device-origin backup signing, and hardware-bound Vault B — these are captured
-  in `docs/` and are the kind of thing an independent review will re-parameterize
-  anyway.
-- **Accepted / bounded:** GCM IV-collision (only relevant at extreme per-key
-  record counts — unreachable at this app's scale, documented). Deterministic key
-  zeroization is bounded by WebCrypto — the real fix rides along with the Rust
-  key-custody work. A typed-twice passphrase confirmation is a remaining UI nicety.
+## Source guide
 
-Every finding from the internal review is now resolved, deferred with a design,
-or accepted with documentation — but an **independent** review is still the bar
-for real PHI.
+- [Referral screen](src/pages/ReferralTracker.jsx) and [handoff components](src/pages/handoff) implement partner selection, approval, follow-ups, checks, and take-home plans.
+- [Consent checks](src/utils/referralConsent.js) and [field-selection rules](src/utils/handoff.js) define what each handoff can share.
+- [Storage engine](src/utils/storageEngine.js), [crypto engine](src/utils/cryptoEngine.js), and [backup engine](src/utils/backupEngine.js) implement local persistence and key handling.
+- [Native desktop project](src-tauri), [operational service](server), and [design and verification documents](docs) cover the other parts of the application.
 
-An **independent** security review is still required before real PHI.
+## Feedback and contributions
 
-## Known limitations
+Open a GitHub issue with the branch, revision, operating system, runtime, and steps using fictional records. Use synthetic examples in screenshots, test fixtures, and attachments. For changes, target the `sanctuary-app` branch, describe the workflow affected, and include the checks you ran.
 
-- Not runtime-QA'd end to end; several features (keychain round-trip, USB
-  removal, IndexedDB persistence) are covered by unit/integration tests but need
-  a live desktop session to confirm.
-- Evidence Vault stores whole files inside the encrypted DB — fine for photos
-  and documents, but very large videos may be slow or hit storage limits.
-- Vault B is **unrecoverable by design** — there is no passphrase reset or
-  escrow. A forgotten Vault B passphrase means that data is permanently lost.
+## License and attribution
 
-## License
+Based on Sanctuary, created by Aziza Okoro / ThriveBMore / Radiant Threshold Staffing Solutions, Baltimore, Maryland. Licensed under the Sanctuary Community Source License v1.0.
 
-Sanctuary Community Source License v1.0 — see [`LICENSE`](LICENSE). Copyright ©
-2024–2026 Aziza Okoro (ThriveBMore / Radiant Threshold), Baltimore, Maryland. A
-copyleft + anti-weaponization license: free for community organizations serving
-Trans/LGBTQ+ and other protected communities; commercial use requires a separate
-agreement. Note: the license text itself states it should have final attorney
-review before distribution. Developed for the Injustice Reform Network
-(501(c)(3), EIN 83-4207890).
+Copyright © 2024–2026 Aziza Okoro. Developed for the Injustice Reform Network. The public repository retains the project’s community-use, redistribution, attribution, and commercial-use terms. [Read the full license](LICENSE).

@@ -30,6 +30,10 @@
     "minted": "Consent minted and stored in Vault B"
   },
   "clients": {
+    "sendReminder": "Send reminder",
+    "saveToVault": "Save to vault",
+    "contactNumber": "Contact number",
+    "smsReminder": "SMS appointment reminder",
     "saveSuccess": "Client securely saved to local IndexedDB Vault.",
     "saveError": "Failed to save to vault: ",
     "tabProfile": "Profile",
